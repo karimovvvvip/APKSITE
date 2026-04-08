@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>APKHub - Modern APK Downloader</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, sans-serif;
+            transition: background-color 0.3s ease, color 0.2s ease, border-color 0.2s ease;
+        }
+
+        /* CSS Variables for Light/Dark Mode */
+        :root {
+            --bg-primary: #f8fafc;
+            --bg-secondary: #ffffff;
+            --surface: #ffffff;
+            --text-primary: #0f172a;
+            --text-secondary: #334155;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --card-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.02);
+            --hover-shadow: 0 20px 30px -12px rgba(0, 0, 0, 0.15);
+            --accent: #3b82f6;
+            --accent-hover: #2563eb;
+            --badge-bg: #eff6ff;
+            --footer-bg: #f1f5f9;
+            --glass-bg: rgba(255, 255, 255, 0.7);
+        }
+
+        body.dark {
+            --bg-primary: #0f172a;
+            --bg-secondary: #1e293b;
+            --surface: #1e293b;
+            --text-primary: #f1f5f9;
+            --text-secondary: #cbd5e1;
+            --text-muted: #94a3b8;
+            --border: #334155;
+            --card-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
+            --hover-shadow: 0 20px 30px -12px rgba(0, 0, 0, 0.5);
+            --badge-bg: #1e293b;
+            --footer-bg: #0f172a;
+            --glass-bg: rgba(30, 41, 59, 0.8);
+        }
+
+        body {
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.5;
+            transition: background 0.3s, color 0.2s;
+        }
+
+        /* Glassmorphism header */
+        .header {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border);
+            padding: 1rem 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .logo {
+            font-size: 1.8rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #3b82f6, #a855f7);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            letter-spacing: -0.5px;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 1.5rem;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .nav-links a {
+            text-decoration: none;
+            color: var(--text-secondary);
+            font-weight: 500;
+            transition: color 0.2s;
+        }
+
+        .nav-links a:hover {
+            color: var(--accent);
+        }
+
+        .theme-toggle {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 2rem;
+            padding: 0.4rem 0.8rem;
+            cursor: pointer;
+            font-size: 1.2rem;
+            display: flex;
+            gap: 0.4rem;
+            align-items: center;
+            color: var(--text-primary);
+        }
+
+        /* Main container */
+        .container {
+            max-width: 1300px;
+            margin: 2rem auto;
+            padding: 0 1.5rem;
+        }
+
+        /* Search & Categories */
+        .search-section {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1.2rem;
+            margin-bottom: 2rem;
+        }
+
+        .search-box {
+            flex: 2;
+            min-width: 200px;
+            display: flex;
+            align-items: center;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 2rem;
+            padding: 0.6rem 1.2rem;
+            gap: 0.5rem;
+            backdrop-filter: blur(4px);
+        }
+
+        .search-box input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            outline: none;
+            font-size: 1rem;
+            color: var(--text-primary);
+        }
+
+        .search-box input::placeholder {
+            color: var(--text-muted);
+        }
+
+        .categories {
+            display: flex;
+            gap: 0.8rem;
+            flex-wrap: wrap;
+        }
+
+        .cat-btn {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            padding: 0.5rem 1.2rem;
+            border-radius: 2rem;
+            font-weight: 500;
+            cursor: pointer;
+            color: var(--text-secondary);
+            transition: all 0.2s;
+        }
+
+        .cat-btn.active {
+            background: var(--accent);
+            color: white;
+            border-color: var(--accent);
+        }
+
+        /* Loading Spinner */
+        .loading {
+            display: flex;
+            justify-content: center;
+            margin: 3rem;
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 5px solid var(--border);
+            border-top: 5px solid var(--accent);
+            border-radius: 50%;
+            animation: spin 0.9s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Cards Grid */
+        .apps-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 1.8rem;
+            margin-top: 1rem;
+        }
+
+        .app-card {
+            background: var(--surface);
+            border-radius: 1.5rem;
+            padding: 1.2rem;
+            box-shadow: var(--card-shadow);
+            border: 1px solid var(--border);
+            transition: all 0.25s ease;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .app-card:hover {
+            transform: translateY(-6px);
+            box-shadow: var(--hover-shadow);
+        }
+
+        .card-icon {
+            width: 70px;
+            height: 70px;
+            background: linear-gradient(145deg, var(--accent), #a855f7);
+            border-radius: 1.2rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.2rem;
+            margin-bottom: 1rem;
+            color: white;
+            box-shadow: 0 8px 14px rgba(0,0,0,0.1);
+        }
+
+        .app-card h3 {
+            font-size: 1.3rem;
+            margin-bottom: 0.4rem;
+        }
+
+        .app-card p {
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            margin-bottom: 1rem;
+            flex: 1;
+        }
+
+        .download-btn-card {
+            background: var(--accent);
+            color: white;
+            border: none;
+            padding: 0.6rem;
+            border-radius: 2rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+            margin-top: 0.5rem;
+            width: 100%;
+        }
+
+        .download-btn-card:hover {
+            background: var(--accent-hover);
+        }
+
+        /* Detail Page */
+        .detail-page {
+            background: var(--bg-secondary);
+            border-radius: 2rem;
+            padding: 2rem;
+            margin-top: 1rem;
+            border: 1px solid var(--border);
+        }
+
+        .back-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            padding: 0.5rem 1.2rem;
+            border-radius: 2rem;
+            cursor: pointer;
+            margin-bottom: 2rem;
+            font-weight: 500;
+        }
+
+        .detail-header {
+            display: flex;
+            gap: 1.5rem;
+            flex-wrap: wrap;
+            margin-bottom: 2rem;
+        }
+
+        .detail-icon {
+            width: 100px;
+            height: 100px;
+            background: linear-gradient(145deg, var(--accent), #a855f7);
+            border-radius: 1.8rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3rem;
+            color: white;
+        }
+
+        .detail-info {
+            flex: 1;
+        }
+
+        .screenshots {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin: 1.5rem 0;
+        }
+
+        .screenshot {
+            width: 160px;
+            height: 280px;
+            background: var(--bg-primary);
+            border-radius: 1rem;
+            border: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            font-size: 2.5rem;
+            color: var(--accent);
+        }
+
+        .full-description {
+            margin: 1.5rem 0;
+            line-height: 1.6;
+            color: var(--text-secondary);
+        }
+
+        .dl-btn-large {
+            background: var(--accent);
+            color: white;
+            padding: 0.8rem 2rem;
+            font-size: 1.1rem;
+            border: none;
+            border-radius: 3rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s, background 0.2s;
+        }
+
+        .dl-btn-large:hover {
+            background: var(--accent-hover);
+            transform: scale(1.02);
+        }
+
+        /* Footer */
+        .footer {
+            margin-top: 3rem;
+            background: var(--footer-bg);
+            border-top: 1px solid var(--border);
+            padding: 2rem;
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+        }
+
+        /* Responsive */
+        @media (max-width: 680px) {
+            .header {
+                flex-direction: column;
+                text-align: center;
+            }
+            .search-section {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .apps-grid {
+                grid-template-columns: 1fr;
+            }
+            .detail-header {
+                flex-direction: column;
+                align-items: center;
+                text-align: center;
+            }
+        }
+
+        .hide {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+<header class="header">
+    <div class="logo">📱 APKHub</div>
+    <div class="nav-links">
+        <a href="#" id="nav-home">Home</a>
+        <a href="#" id="nav-categories">Explore</a>
+        <button class="theme-toggle" id="themeToggle">🌓 Dark/Light</button>
+    </div>
+</header>
+
+<main id="app-root">
+    <!-- dynamic content will be injected here -->
+</main>
+
+<footer class="footer">
+    <p>© 2025 APKHub — Safe & Fast APK Downloads. All APKs are hosted on Telegram.</p>
+    <p style="margin-top: 0.5rem;">⚠️ Disclaimer: Download at your own risk. For educational purposes.</p>
+</footer>
+
+<script>
+    // ---------- FAKE APPS DATA (6-10 apps) with Telegram external links ----------
+    const appsData = [
+        {
+            id: 1,
+            name: "Shadow Fight 2",
+            category: "Games",
+            shortDesc: "Epic shadow fighting action RPG",
+            fullDesc: "Shadow Fight 2 is a nail-biting mix of RPG and classic Fighting. Equip your character with countless lethal weapons and rare armor sets. Defeat enemies and bosses in a dark fantasy world. Enjoy smooth controls and stunning animations.",
+            iconEmoji: "⚔️",
+            screenshots: ["🎮 Battle Arena", "⚡ Special Moves", "🏆 Boss Fight"],
+            downloadUrl: "https://t.me/HappyMod_Vzlom_Oyinlar/6",  // Telegram demo link
+            rating: 4.7
+        },
+        {
+            id: 2,
+            name: "Spotify Premium",
+            category: "Apps",
+            shortDesc: "Music streaming mod with premium",
+            fullDesc: "Listen to millions of songs and podcasts, ad-free. This mod unlocks premium features: offline listening, unlimited skips, and high audio quality. Regularly updated.",
+            iconEmoji: "🎵",
+            screenshots: ["🎧 Now Playing", "📀 Playlists", "🔊 Equalizer"],
+            downloadUrl: "https://t.me/HappyMod_Vzlom_Oyinlar/5",
+        },
+        {
+            id: 3,
+            name: "GTA: San Andreas",
+            category: "Games",
+            shortDesc: "Open-world crime classic",
+            fullDesc: "The legendary Grand Theft Auto returns with enhanced graphics and touch controls. Explore San Andreas, complete missions, and live the life of CJ.",
+            iconEmoji: "🏎️",
+            screenshots: ["🌆 City View", "🔫 Action", "🚁 Vehicles"],
+            downloadUrl: "https://t.me/apkhub_files/3",
+        },
+        {
+            id: 4,
+            name: "Lucky Patcher",
+            category: "Mods",
+            shortDesc: "Modify app permissions & patches",
+            fullDesc: "Lucky Patcher helps you modify apps, remove ads, bypass license verifications, and customize Android permissions. Use responsibly.",
+            iconEmoji: "🍀",
+            screenshots: ["🔧 Patch Menu", "🎯 Custom Patches", "📦 Backup"],
+            downloadUrl: "https://t.me/apkhub_files/4",
+        },
+        {
+            id: 5,
+            name: "Netflix",
+            category: "Apps",
+            shortDesc: "Stream movies & series",
+            fullDesc: "Watch award-winning Netflix originals, movies, documentaries, and more. Optimized for Android with offline downloads.",
+            iconEmoji: "📺",
+            screenshots: ["🎬 Trending", "⭐ My List", "📱 Streaming"],
+            downloadUrl: "https://t.me/apkhub_files/5",
+        },
+        {
+            id: 6,
+            name: "Call of Duty Mobile",
+            category: "Games",
+            shortDesc: "Fast-paced FPS action",
+            fullDesc: "Experience the thrill of Call of Duty on mobile. Multiplayer modes, Battle Royale, iconic maps and characters. High-end graphics and smooth controls.",
+            iconEmoji: "🔫",
+            screenshots: ["🔥 Multiplayer", "🪂 Battle Royale", "🎯 Sniper"],
+            downloadUrl: "https://t.me/apkhub_files/6",
+        },
+        {
+            id: 7,
+            name: "YouTube Vanced",
+            category: "Mods",
+            shortDesc: "Ad-free YouTube experience",
+            fullDesc: "YouTube Vanced offers background playback, ad blocking, and picture-in-picture. The best mod for YouTube lovers.",
+            iconEmoji: "📹",
+            screenshots: ["🎥 No Ads", "🔇 Background play", "🎨 Themes"],
+            downloadUrl: "https://t.me/apkhub_files/7",
+        },
+        {
+            id: 8,
+            name: "Adobe Lightroom",
+            category: "Apps",
+            shortDesc: "Professional photo editor",
+            fullDesc: "Edit and enhance photos with powerful tools, presets, and advanced color grading. Sync across devices with cloud storage.",
+            iconEmoji: "🌈",
+            screenshots: ["🖌️ Color Grading", "📸 Presets", "✂️ Crop Tool"],
+            downloadUrl: "https://t.me/apkhub_files/8",
+        },
+        {
+            id: 9,
+            name: "Minecraft",
+            category: "Games",
+            shortDesc: "Build, explore, survive",
+            fullDesc: "Minecraft is a sandbox game where you can create your own world. Play survival or creative mode with friends online.",
+            iconEmoji: "⛏️",
+            screenshots: ["🏠 House Build", "🌲 Forest Biome", "⚔️ Combat"],
+            downloadUrl: "https://t.me/apkhub_files/9",
+        },
+        {
+            id: 10,
+            name: "GBWhatsApp",
+            category: "Mods",
+            shortDesc: "Custom WhatsApp mod",
+            fullDesc: "GBWhatsApp offers extra privacy, themes, anti-revoke, and more features not available in official WhatsApp.",
+            iconEmoji: "💬",
+            screenshots: ["🎨 Themes", "🔒 Hide Online", "📎 Extended Limit"],
+            downloadUrl: "https://t.me/apkhub_files/10",
+        }
+    ];
+
+    // State management
+    let currentView = "home"; // home or detail
+    let selectedApp = null;
+    let activeCategory = "All";
+    let searchQuery = "";
+
+    // Helper to filter apps based on category & search
+    function getFilteredApps() {
+        let filtered = [...appsData];
+        if (activeCategory !== "All") {
+            filtered = filtered.filter(app => app.category === activeCategory);
+        }
+        if (searchQuery.trim() !== "") {
+            const query = searchQuery.toLowerCase();
+            filtered = filtered.filter(app => app.name.toLowerCase().includes(query));
+        }
+        return filtered;
+    }
+
+    // Simulate loading then render
+    let isLoading = false;
+    function renderWithLoading() {
+        if (isLoading) return;
+        isLoading = true;
+        const root = document.getElementById("app-root");
+        root.innerHTML = `<div class="container loading"><div class="spinner"></div></div>`;
+        setTimeout(() => {
+            isLoading = false;
+            render();
+        }, 300); // subtle loading animation
+    }
+
+    function render() {
+        const root = document.getElementById("app-root");
+        if (currentView === "detail" && selectedApp) {
+            renderDetailPage(root, selectedApp);
+        } else {
+            renderHomepage(root);
+        }
+        attachEventListeners();
+    }
+
+    function renderHomepage(root) {
+        const filteredApps = getFilteredApps();
+        const appsGridHtml = filteredApps.map(app => `
+            <div class="app-card" data-id="${app.id}">
+                <div class="card-icon">${app.iconEmoji}</div>
+                <h3>${escapeHtml(app.name)}</h3>
+                <p>${escapeHtml(app.shortDesc)}</p>
+                <button class="download-btn-card" data-url="${app.downloadUrl}" data-name="${escapeHtml(app.name)}">⬇️ Download APK</button>
+            </div>
+        `).join('');
+
+        const noAppsHtml = filteredApps.length === 0 ? `<div style="text-align:center; padding:3rem;">🚀 No apps found. Try different keywords.</div>` : '';
+
+        const html = `
+            <div class="container">
+                <div class="search-section">
+                    <div class="search-box">
+                        <span>🔍</span>
+                        <input type="text" id="searchInput" placeholder="Search apps..." value="${escapeHtml(searchQuery)}">
+                    </div>
+                    <div class="categories">
+                        <button class="cat-btn ${activeCategory === 'All' ? 'active' : ''}" data-cat="All">All</button>
+                        <button class="cat-btn ${activeCategory === 'Games' ? 'active' : ''}" data-cat="Games">🎮 Games</button>
+                        <button class="cat-btn ${activeCategory === 'Apps' ? 'active' : ''}" data-cat="Apps">📱 Apps</button>
+                        <button class="cat-btn ${activeCategory === 'Mods' ? 'active' : ''}" data-cat="Mods">⚡ Mods</button>
+                    </div>
+                </div>
+                <div class="apps-grid" id="appsGrid">
+                    ${appsGridHtml}
+                </div>
+                ${noAppsHtml}
+            </div>
+        `;
+        root.innerHTML = html;
+
+        // add card click listeners (go to detail)
+        document.querySelectorAll('.app-card').forEach(card => {
+            const id = parseInt(card.getAttribute('data-id'));
+            card.addEventListener('click', (e) => {
+                if (e.target.classList.contains('download-btn-card')) return; // prevent detail if click download
+                const app = appsData.find(a => a.id === id);
+                if (app) {
+                    selectedApp = app;
+                    currentView = "detail";
+                    renderWithLoading();
+                }
+            });
+        });
+
+        // download button direct external redirect
+        document.querySelectorAll('.download-btn-card').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const url = btn.getAttribute('data-url');
+                const name = btn.getAttribute('data-name');
+                if (url) {
+                    window.open(url, '_blank');
+                } else {
+                    alert("Download link coming soon on Telegram!");
+                }
+            });
+        });
+
+        // search input handler
+        const searchInput = document.getElementById('searchInput');
+        if (searchInput) {
+            searchInput.addEventListener('input', (e) => {
+                searchQuery = e.target.value;
+                renderWithLoading();
+            });
+        }
+
+        // category buttons
+        document.querySelectorAll('.cat-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                activeCategory = btn.getAttribute('data-cat');
+                renderWithLoading();
+            });
+        });
+    }
+
+    function renderDetailPage(root, app) {
+        const screenshotHtml = app.screenshots.map(sc => `
+            <div class="screenshot">
+                <div style="font-size:3rem;">${sc.split(' ')[0]}</div>
+                <span style="font-size:0.75rem; margin-top:0.5rem;">${escapeHtml(sc)}</span>
+            </div>
+        `).join('');
+
+        const html = `
+            <div class="container">
+                <div class="detail-page">
+                    <button class="back-btn" id="backHomeBtn">← Back to Home</button>
+                    <div class="detail-header">
+                        <div class="detail-icon">${app.iconEmoji}</div>
+                        <div class="detail-info">
+                            <h1 style="font-size:2rem;">${escapeHtml(app.name)}</h1>
+                            <span style="background: var(--badge-bg); padding:0.2rem 0.8rem; border-radius:2rem;">${app.category}</span>
+                            <p style="margin-top:0.5rem;"><strong>⭐ ${app.rating || '4.5'}</strong> • 100k+ downloads</p>
+                        </div>
+                    </div>
+                    <div class="full-description">
+                        <h3>📖 Full Description</h3>
+                        <p>${escapeHtml(app.fullDesc)}</p>
+                    </div>
+                    <div class="screenshots">
+                        <h3 style="width:100%;">📸 Screenshots</h3>
+                        ${screenshotHtml}
+                    </div>
+                    <div style="margin-top: 2rem; text-align: center;">
+                        <button id="detailDownloadBtn" class="dl-btn-large" data-url="${app.downloadUrl}">📲 Download APK from Telegram</button>
+                    </div>
+                </div>
+            </div>
+        `;
+        root.innerHTML = html;
+
+        const backBtn = document.getElementById('backHomeBtn');
+        if (backBtn) {
+            backBtn.addEventListener('click', () => {
+                currentView = "home";
+                renderWithLoading();
+            });
+        }
+
+        const dlBtn = document.getElementById('detailDownloadBtn');
+        if (dlBtn) {
+            dlBtn.addEventListener('click', () => {
+                const url = dlBtn.getAttribute('data-url');
+                if (url) {
+                    window.open(url, '_blank');
+                } else {
+                    alert("Telegram link will be updated soon.");
+                }
+            });
+        }
+    }
+
+    function attachEventListeners() {
+        // theme toggle
+        const themeBtn = document.getElementById('themeToggle');
+        if (themeBtn) {
+            themeBtn.addEventListener('click', () => {
+                document.body.classList.toggle('dark');
+                localStorage.setItem('apkhub-theme', document.body.classList.contains('dark') ? 'dark' : 'light');
+            });
+        }
+        // nav home button
+        const navHome = document.getElementById('nav-home');
+        if (navHome) {
+            navHome.addEventListener('click', (e) => {
+                e.preventDefault();
+                if (currentView !== 'home') {
+                    currentView = "home";
+                    renderWithLoading();
+                }
+            });
+        }
+        const navCat = document.getElementById('nav-categories');
+        if (navCat) {
+            navCat.addEventListener('click', (e) => {
+                e.preventDefault();
+                if (currentView !== 'home') {
+                    currentView = "home";
+                    activeCategory = "All";
+                    searchQuery = "";
+                    renderWithLoading();
+                } else {
+                    // scroll to categories
+                    document.querySelector('.categories')?.scrollIntoView({ behavior: 'smooth' });
+                }
+            });
+        }
+    }
+
+    // Helper to escape HTML
+    function escapeHtml(str) {
+        if (!str) return '';
+        return str.replace(/[&<>]/g, function(m) {
+            if (m === '&') return '&amp;';
+            if (m === '<') return '&lt;';
+            if (m === '>') return '&gt;';
+            return m;
+        }).replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, function(c) {
+            return c;
+        });
+    }
+
+    // load saved theme
+    function initTheme() {
+        const savedTheme = localStorage.getItem('apkhub-theme');
+        if (savedTheme === 'dark') {
+            document.body.classList.add('dark');
+        } else {
+            document.body.classList.remove('dark');
+        }
+    }
+
+    // initial render
+    initTheme();
+    renderWithLoading();
+</script>
+</body>
+</html>
